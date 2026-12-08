@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:10px;letter-spacing:2px;color:rgba(243,233,210,.38);font-family:'Cormorant Garamond',serif">BUILD v15.9 · 1127</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:10px;letter-spacing:2px;color:rgba(243,233,210,.38);font-family:'Cormorant Garamond',serif">BUILD v15.13 · 1208</div>
 </div>
 
 <!-- 手势教学 -->
@@ -521,7 +521,7 @@ canvas{display:block}
 /* ═══════════════════ 配置区（庄烨可改）═══════════════════ */
 window.BOXES_DEFAULT = [
 /*__BOXES_START__*/
-  { date:"2026-12-19", title:"第一天 · 开箱", body:"礼盒到了！最上面那束不会凋谢的花，是给这一周开的头——\n「恒久」两个字，从今天开始算。\n\n先读完箱子里的规则卡，从今天起，一天只能拆一格。\n\n今晚的第一个任务：回我一段视频，学我这样，敲两下盒子。\n我开始录像了，比比谁敲得更有仪式感。", code:"今日任务 ✦ 敲两下盒子视频 · 拍一张今天的天空", hidden:"今", video:"video1.mp4" },
+  { date:"2026-12-19", title:"第一天 · 开箱", body:"礼盒到了！最上面那束不会凋谢的花，是给这一周开的头——\n「恒久」两个字，从今天开始算。\n\n先读完箱子里的规则卡，从今天起，一天只能拆一格。\n\n今晚的第一个任务：回我一段视频，学我这样，敲两下盒子。\n我开始录像了，比比谁敲得更有仪式感。", code:"今日任务 ✦ 敲两下盒子视频 · 拍一张今天的天空", hidden:"今" },
   { date:"2026-12-20", title:"第二天 · 围巾", body:"广东的冬天不算冷，\n但总有一阵风是专门冲着你吹的。\n\n围上它，那阵风就输了。\n\n验收环节：拍一张戴上的照片发我。\n验收标准只有一条——好看。", code:"今日任务 ✦ 戴围巾照片 · 天空照 Day 2", hidden:"晚", video:"" },
   { date:"2026-12-21", title:"第三天 · 小小的", body:"今天是个小日子，小小的一份。\n把它挂在你最常背的包上——\n这样你每天出门，都带一点圣诞。\n\n对了对一下进度：\n你手上是不是已经攒了几片「碎片」了？\n收好，别弄丢。\n23 号有个大工程等你。", code:"今日任务 ✦ 天空照 Day 3 · 碎片清点", hidden:"一", video:"" },
   { date:"2026-12-22", title:"第四天 · 冬至", body:"今天冬至。\n广东吃不到汤圆的话，就开那罐甜甜的，\n不用煮，开罐即饮。\n\n巧克力拿两颗出来，挑一颗——\n今晚视频里我们同一时间吃，就当我们碰杯了。\n\n对了，那杯奶茶：你说喝哪家，我买单。\n今天之内有效，截图点单链接给我。", code:"冬至任务 ✦ 碰杯视频 · 奶茶投喂券（今日核销）", hidden:"起", video:"" },
@@ -534,7 +534,7 @@ window.ADMIN_PASS = "1019";
 
 /* ⚠️ 测试开关：true = 七个卡包随时可撕（调试用）
    上线发她之前，在管理面板里关掉，或把这行改成 false ！ */
-window.DEV_UNLOCK = true;
+window.DEV_UNLOCK = false;
 try{
   var dvPrev=localStorage.getItem("xmas_dev");
   if(dvPrev==="1")window.DEV_UNLOCK=true;
@@ -565,7 +565,7 @@ window.GUESS_DEFAULT = /*__GUESS_START__*/[
 ]/*__GUESS_END__*/;
 window.WHEEL_DEFAULT = /*__WHEEL_START__*/[
   "奶茶券 ×1","夸夸一分钟","晚安故事一段","斗图必胜券",
-  "早安盲盒一条","多聊一小时","神秘小礼物","树下一次拥抱"
+  "早安盲盒一条","多聊一小时","树下一次拥抱","许愿券 ×1"
 ]/*__WHEEL_END__*/;
 window.EGG_DEFAULT = /*__EGG_START__*/{
   video:"egg.mp4",
@@ -1377,7 +1377,6 @@ function renderStage(){
       '<div class="gmsg" id="gMsg'+i+'"></div></div>';
   }
   var ltBtn=i===6?'<button class="ltbtn" id="ltBtn">还有一封信 ✉</button>':"";
-  var videoHtml=b.video?'<video class="cvideo" src="'+esc(b.video)+'" controls playsinline></video><div class="cvlabel">🎬 今晚的小视频</div>':'';
   /* 照片：优先 PHOTOS 配置 → 文件兜底 → ILLU 插画兜底 */
   var ph=photoFor(i);
   var photoInner;
@@ -1393,7 +1392,6 @@ function renderStage(){
         '<div class="cinner">'+
           '<div class="cpage left"><h4>NIGHT '+ROMAN[i]+' · '+esc(b.date.slice(5).replace("-","."))+'</h4>'+
             '<div class="big">'+esc(b.title.split("·")[1]||b.title)+'</div>'+
-            videoHtml+
             (b.code?'<div class="codebox">'+esc(b.code)+'</div>':'')+
           '</div>'+
           '<div class="cpage right"><h4>致 姚 悦</h4>'+
@@ -1543,7 +1541,11 @@ $("wheelGo").addEventListener("click",function(){
   if(prizeForDay(wheelDay)){toastMsg("这一天已经抽过啦");return;}
   wheelSpinning=true;
   var n=WHEEL.length,seg=360/n;
-  var w=Math.floor(Math.random()*n);
+  /* 许愿券是头奖：抽中概率调低（许愿券 1 份、其余奖项各 3 份 → 约 1/22） */
+  var ws=[],tot=0;
+  for(var wi=0;wi<n;wi++){var wgt=/许愿/.test(WHEEL[wi])?1:3;ws.push(wgt);tot+=wgt;}
+  var roll=Math.random()*tot,w=0;
+  for(var wi2=0;wi2<n;wi2++){roll-=ws[wi2];if(roll<=0){w=wi2;break;}}
   var target=360*6+(360-((w*seg+seg/2)-90))- (wheelAngle%360);
   var start=wheelAngle,t0=performance.now(),dur=4200;
   function step(t){
@@ -1811,7 +1813,6 @@ function openAdmin(){
     var b=BOXES[i];
     h+='<div class="fld"><label>第 '+ROMAN[i]+' 夜 · '+b.date+' · 正文</label>'+
       '<textarea id="f_body_'+i+'">'+esc(b.body)+'</textarea>'+
-      '<input type="text" id="f_video_'+i+'" placeholder="视频文件名（可空）" value="'+esc(b.video||"")+'">'+
       '<input type="text" id="f_code_'+i+'" placeholder="任务码（可空）" value="'+esc(b.code||"")+'">'+
       '<label style="margin-top:8px">🖼 卡面照片（选图片文件；不传则依次找 photo'+(i+1)+'.jpg / 内置插画）</label>'+
       '<input type="file" accept="image/*" id="f_photo_'+i+'">'+
@@ -1837,7 +1838,6 @@ function openAdmin(){
   /* innerHTML 之后显式赋值（保证模板与值一致） */
   for(var i2=0;i2<7;i2++){
     $("f_body_"+i2).value=BOXES[i2].body;
-    $("f_video_"+i2).value=BOXES[i2].video||"";
     $("f_code_"+i2).value=BOXES[i2].code||"";
     if(i2<6){
       $("f_hint_"+i2).value=GUESS[i2].hint;
@@ -1885,7 +1885,6 @@ function openAdmin(){
 function collect(){
   for(var i=0;i<7;i++){
     BOXES[i].body=$("f_body_"+i).value;
-    BOXES[i].video=$("f_video_"+i).value.trim();
     BOXES[i].code=$("f_code_"+i).value.trim();
     if(i<6){GUESS[i].hint=$("f_hint_"+i).value;GUESS[i].answer=$("f_ans_"+i).value.trim();}
   }
