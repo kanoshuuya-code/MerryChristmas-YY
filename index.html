@@ -54,7 +54,7 @@ canvas{display:block}
 .packwrap.held .trackbox i{background:#fff;box-shadow:0 0 10px #fff}
 @keyframes floaty{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-12px) rotate(1.2deg)}}
 /* 闪卡亮相：撕开卡包后贺卡从下方飞出 */
-.cardwrap{animation:dealin .95s cubic(.2,.85,.25,1) both}
+.cardwrap{animation:dealin .95s cubic-bezier(.2,.85,.25,1) both}
 @keyframes dealin{0%{transform:translateY(48vh) rotate(-16deg) scale(.38);opacity:0}
   55%{transform:translateY(-4vh) rotate(3.5deg) scale(1.05);opacity:1}
   75%{transform:translateY(1vh) rotate(-1.2deg) scale(.985)}
@@ -90,8 +90,8 @@ canvas{display:block}
   transform:translate(calc(var(--tp)*-34%), calc(var(--tp)*-46%)) rotate(calc(var(--tp)*-14deg)) translateZ(12px)}
 .pack-bot{bottom:0;height:50.5%;clip-path:polygon(0 12%,4% 0,12% 12%,20% 0,28% 12%,36% 0,44% 12%,52% 0,60% 12%,68% 0,76% 12%,84% 0,92% 12%,100% 0,100% 100%,0 100%);
   transform:translate(calc(var(--tp)*34%), calc(var(--tp)*46%)) rotate(calc(var(--tp)*14deg)) translateZ(12px)}
-.pack.ripped .pack-top{transform:translate(-130%,-160%) rotate(-32deg);opacity:0;transition:transform .8s cubic(.2,.7,.3,1),opacity .8s}
-.pack.ripped .pack-bot{transform:translate(130%,160%) rotate(30deg);opacity:0;transition:transform .8s cubic(.2,.7,.3,1),opacity .8s}
+.pack.ripped .pack-top{transform:translate(-130%,-160%) rotate(-32deg);opacity:0;transition:transform .8s cubic-bezier(.2,.7,.3,1),opacity .8s}
+.pack.ripped .pack-bot{transform:translate(130%,160%) rotate(30deg);opacity:0;transition:transform .8s cubic-bezier(.2,.7,.3,1),opacity .8s}
 .pskin{position:absolute;inset:0;
   background:
     linear-gradient(115deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 22%, rgba(255,215,240,.20) 38%, rgba(190,225,255,.22) 55%, rgba(255,244,190,.22) 72%, rgba(255,255,255,0) 90%),
@@ -120,7 +120,7 @@ canvas{display:block}
 /* ═══ 3D 贺卡 ═══ */
 .cardwrap{perspective:1600px;animation:floaty 4s ease-in-out infinite}
 .card3d{position:relative;width:min(86vw,560px);height:min(76vh,720px);transform-style:preserve-3d;
-  transition:width .6s cubic(.3,.8,.3,1)}
+  transition:width .6s cubic-bezier(.3,.8,.3,1)}
 .card3d.open{width:min(94vw,1080px)}
 @media (max-width:900px){
   .card3d{width:min(92vw,560px)}
@@ -128,12 +128,12 @@ canvas{display:block}
   .cface{width:min(92vw,560px)}
   .card3d.open .cface{transform:rotateY(-180deg)}
 }
-.card3d.pop{animation:cardpop .9s cubic(.2,1.4,.35,1) backwards}
+.card3d.pop{animation:cardpop .9s cubic-bezier(.2,1.4,.35,1) backwards}
 @keyframes cardpop{0%{transform:rotateY(170deg) scale(.4);opacity:0}60%{opacity:1}100%{transform:rotateY(0) scale(1)}}
 .cface{position:absolute;top:0;bottom:0;right:0;width:min(86vw,560px);border-radius:10px;background:var(--paper);color:var(--ink);
   transform-origin:left center;transform-style:preserve-3d;cursor:pointer;overflow:hidden;
   box-shadow:0 24px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(232,201,122,.35);
-  transition:transform .9s cubic(.35,.9,.3,1)}
+  transition:transform .9s cubic-bezier(.35,.9,.3,1)}
 .card3d.open .cface{transform:rotateY(-158deg)}
 .cface .holo{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.9;z-index:3;
   background:linear-gradient(105deg, rgba(255,0,120,0) 30%, rgba(255,220,120,.55) 44%,
@@ -196,7 +196,7 @@ canvas{display:block}
 .cpage.right{background:linear-gradient(180deg,#fbf6ea,#f6efdd)}
 .cln{font-size:16.5px;line-height:2.05;color:#33291d;white-space:pre-wrap;
   opacity:0;transform:translateY(8px);filter:blur(3px);
-  animation:lnin .8s cubic(.2,.8,.3,1) forwards}
+  animation:lnin .8s cubic-bezier(.2,.8,.3,1) forwards}
 @keyframes lnin{to{opacity:1;transform:none;filter:none}}
 .cln+.cln{margin-top:10px}
 .guess{margin-top:20px;border-top:1px dashed rgba(150,120,70,.4);padding-top:14px}
@@ -231,7 +231,7 @@ canvas{display:block}
   background:radial-gradient(circle at 34% 30%, rgba(255,255,255,.34), rgba(255,255,255,.05) 42%, rgba(150,180,255,.10) 70%, rgba(120,150,255,.16));
   border:1.5px solid rgba(255,246,220,.75);
   box-shadow:0 0 26px rgba(232,201,122,.35), inset 0 0 18px rgba(255,255,255,.14);
-  transition:left .55s cubic(.3,1.2,.35,1)}
+  transition:left .55s cubic-bezier(.3,1.2,.35,1)}
 #railLens::after{content:"";position:absolute;left:16%;top:10%;width:26%;height:16%;border-radius:50%;
   background:rgba(255,255,255,.55);filter:blur(2px);transform:rotate(-18deg)}
 #railCap{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
@@ -283,7 +283,7 @@ canvas{display:block}
 /* ═══ 封面 ═══ */
 #entryCover{position:fixed;inset:0;z-index:60;cursor:pointer;overflow:hidden;background:var(--night)}
 #coverWorld{position:absolute;inset:0;transform-origin:50% 46%;
-  transition:transform 1.7s cubic(.55,.02,.25,1),opacity 1.7s}
+  transition:transform 1.7s cubic-bezier(.55,.02,.25,1),opacity 1.7s}
 #entryCover.zooming #coverWorld{transform:scale(12) translateY(-1.5%);opacity:0}
 #ecFlash{position:absolute;inset:0;pointer-events:none;opacity:0;
   background:radial-gradient(circle at 50% 46%, rgba(255,246,220,.95) 0%, rgba(255,246,220,.35) 30%, transparent 65%)}
@@ -366,7 +366,7 @@ canvas{display:block}
 #eggText,#ltBody{font-size:15.5px;line-height:2.05;white-space:pre-wrap}
 #eggVideoWrap{margin-top:16px}
 #eggPlayer{width:100%;border-radius:10px;background:#000}
-.rv-line{opacity:0;transform:translateY(8px);filter:blur(3px);animation:lnin .8s cubic(.2,.8,.3,1) forwards}
+.rv-line{opacity:0;transform:translateY(8px);filter:blur(3px);animation:lnin .8s cubic-bezier(.2,.8,.3,1) forwards}
 .rv-line+.rv-line{margin-top:10px}
 #ltSign{text-align:right;font-family:"Ma Shan Zheng",serif;font-size:22px;color:#7a5c28;margin-top:18px;letter-spacing:3px}
 .rv-chars{font-size:19px;letter-spacing:6px;color:var(--red);text-align:center;margin-top:20px;
@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:10px;letter-spacing:2px;color:rgba(243,233,210,.38);font-family:'Cormorant Garamond',serif">BUILD v15.14 · 1208</div>
+  <div style="position:absolute;right:10px;bottom:8px;font-size:10px;letter-spacing:2px;color:rgba(243,233,210,.38);font-family:'Cormorant Garamond',serif">BUILD v15.16 · 1210</div>
 </div>
 
 <!-- 手势教学 -->
@@ -521,7 +521,7 @@ canvas{display:block}
 /* ═══════════════════ 配置区（庄烨可改）═══════════════════ */
 window.BOXES_DEFAULT = [
 /*__BOXES_START__*/
-  { date:"2026-12-19", title:"第一天 · 开箱", body:"礼盒到了！最上面那束不会凋谢的花，是给这一周开的头——\n「恒久」两个字，从今天开始算。\n\n先读完箱子里的规则卡，从今天起，一天只能拆一格。\n\n今晚的第一个任务：回我一段视频，学我这样，敲两下盒子。\n我开始录像了，比比谁敲得更有仪式感。", code:"今日任务 ✦ 敲两下盒子视频 · 拍一张今天的天空", hidden:"今" },
+  { date:"2026-12-19", title:"第一天 · 开箱", body:"姚悦，礼盒到了！第一天就是你最最最期待的盲盒，是给这一周开的头——\n「未知」两个字，本来计划是从今天起，一天只能拆一格，但是你忍不住就直接开拆吧！\n\n所有的所有都在这个网站里面，有很多的未知等着你去探索！请敬请期待吧！！！", code:"今日任务 ✦ 敲两下盒子视频 · 拍一张今天的天空", hidden:"今" },
   { date:"2026-12-20", title:"第二天 · 围巾", body:"广东的冬天不算冷，\n但总有一阵风是专门冲着你吹的。\n\n围上它，那阵风就输了。\n\n验收环节：拍一张戴上的照片发我。\n验收标准只有一条——好看。", code:"今日任务 ✦ 戴围巾照片 · 天空照 Day 2", hidden:"晚", video:"" },
   { date:"2026-12-21", title:"第三天 · 小小的", body:"今天是个小日子，小小的一份。\n把它挂在你最常背的包上——\n这样你每天出门，都带一点圣诞。\n\n对了对一下进度：\n你手上是不是已经攒了几片「碎片」了？\n收好，别弄丢。\n23 号有个大工程等你。", code:"今日任务 ✦ 天空照 Day 3 · 碎片清点", hidden:"一", video:"" },
   { date:"2026-12-22", title:"第四天 · 冬至", body:"今天冬至。\n广东吃不到汤圆的话，就开那罐甜甜的，\n不用煮，开罐即饮。\n\n巧克力拿两颗出来，挑一颗——\n今晚视频里我们同一时间吃，就当我们碰杯了。\n\n对了，那杯奶茶：你说喝哪家，我买单。\n今天之内有效，截图点单链接给我。", code:"冬至任务 ✦ 碰杯视频 · 奶茶投喂券（今日核销）", hidden:"起", video:"" },
@@ -582,6 +582,17 @@ function loadBoxes(){
   var b=loadJSON("xmas_boxes",null);
   if(!b||!b.length||b.length!==window.BOXES_DEFAULT.length){
     b=JSON.parse(JSON.stringify(window.BOXES_DEFAULT));
+  }else{
+    // 本机存档里为空的正文/任务，自动用最新默认内容回填（不覆盖用户自己写的内容）
+    for(var i=0;i<b.length;i++){
+      var d=window.BOXES_DEFAULT[i];
+      if(d){
+        if(!String(b[i].body||"").trim())b[i].body=d.body;
+        if(!String(b[i].code||"").trim())b[i].code=d.code;
+        if(!String(b[i].title||"").trim())b[i].title=d.title;
+        if(!String(b[i].hidden||"").trim())b[i].hidden=d.hidden;
+      }
+    }
   }
   return b;
 }
@@ -1439,14 +1450,14 @@ window.__flipCard=function(){
 
 /* ═══ 闪卡照片查看层 ═══ */
 function openPhoto(i){
-  var ov=$("photoOverlay");if(!ov)return;
   var ph=photoFor(i);
+  if(!ph)return; // 没有上传照片就保持默认插画，安静不打扰
+  var ov=$("photoOverlay");if(!ov)return;
   var im=$("photoImg");
   im.onerror=function(){
     ov.classList.add("hidden");
-    toastMsg("这一夜的照片还没放进去 · 管理面板可以上传 📷");
   };
-  im.src=ph||("photo"+(i+1)+".jpg");
+  im.src=ph;
   $("photoCap").textContent="NIGHT "+ROMAN[i]+" · "+(BOXES[i].title.split("·")[1]||BOXES[i].title);
   ov.classList.remove("hidden");
 }
