@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="display:none">BUILD v15.23 · 1212</div>
+  <div style="display:none">BUILD v15.25 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -642,6 +642,12 @@ var stars=[],bokeh=[],snowFar=[],snowMid=[],snowNear=[],fworks=[],wishDust=[],tr
 var snowCaught=0;
 var meteor=null,nextMeteor=6000;
 window.__meteorHead=null;
+/* 流星雨（七星连珠大典用）：__meteorShower(n) 一次性放 n 颗 */
+var shower=[];
+window.__meteorShower=function(n){
+  for(var i=0;i<n;i++)shower.push({x:0.35+Math.random()*0.75,y:-0.04-Math.random()*0.2,
+    vx:-(0.0026+Math.random()*0.0022),vy:0.0013+Math.random()*0.0009,life:1,delay:Math.random()*0.9});
+};
 var wishOrb=null;
 var flakeW=(function(){var c=document.createElement("canvas");c.width=c.height=32;var x=c.getContext("2d");
   var g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,"rgba(255,255,255,1)");
@@ -871,6 +877,20 @@ function frame(){
     ctx.beginPath();ctx.arc(mxx,myy,2.2*dp,0,6.283);ctx.fill();
     window.__meteorHead={x:meteor.x,y:meteor.y};
     if(meteor.life<=0||meteor.x<-0.06||meteor.y>0.5){meteor=null;window.__meteorHead=null;nextMeteor=T+12000+Math.random()*14000;}
+  }
+  /* 流星雨 */
+  for(var shi=shower.length-1;shi>=0;shi--){
+    var sm=shower[shi];
+    if(sm.delay>0){sm.delay-=0.016;continue;}
+    sm.x+=sm.vx;sm.y+=sm.vy;sm.life-=0.005;
+    var sx2=sm.x*W,sy2=sm.y*H;
+    var stl=ctx.createLinearGradient(sx2,sy2,sx2-sm.vx*W*0.045,sy2-sm.vy*H*0.045);
+    stl.addColorStop(0,"rgba(255,240,190,"+(0.95*sm.life)+")");stl.addColorStop(1,"rgba(255,240,190,0)");
+    ctx.strokeStyle=stl;ctx.lineWidth=2.8*dp;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(sx2,sy2);ctx.lineTo(sx2-sm.vx*W*0.045,sy2-sm.vy*H*0.045);ctx.stroke();
+    ctx.fillStyle="rgba(255,246,214,"+sm.life+")";
+    ctx.beginPath();ctx.arc(sx2,sy2,2.6*dp,0,6.283);ctx.fill();
+    if(sm.life<=0||sm.x<-0.08||sm.y>0.65)shower.splice(shi,1);
   }
   /* 指尖星尘 */
   for(var ti=trail.length-1;ti>=0;ti--){var tp=trail[ti];
@@ -1249,10 +1269,13 @@ function frame(){
       ctx.beginPath();ctx.moveTo(wx2-l2,wy2);ctx.lineTo(wx2+l2,wy2);ctx.moveTo(wx2,wy2-l2);ctx.lineTo(wx2,wy2+l2);ctx.stroke();
       ctx.restore();
     }
-    if(wishN>=7){ /* 七星连珠：愿望星连成一线 */
+    if(wishN>=7){ /* 七星连珠：愿望星连成一线，流光沿线流动 */
       ctx.save();
-      ctx.strokeStyle="rgba(246,220,154,"+(0.28+0.18*Math.sin(T*0.002))+")";
-      ctx.lineWidth=1.1*devicePixelRatio;ctx.setLineDash([5*devicePixelRatio,7*devicePixelRatio]);
+      ctx.shadowColor="rgba(255,240,190,0.9)";ctx.shadowBlur=9*devicePixelRatio;
+      ctx.strokeStyle="rgba(255,240,190,"+(0.5+0.25*Math.sin(T*0.0022))+")";
+      ctx.lineWidth=1.7*devicePixelRatio;
+      ctx.setLineDash([6*devicePixelRatio,6*devicePixelRatio]);
+      ctx.lineDashOffset=-T*0.03*devicePixelRatio;
       ctx.beginPath();
       for(var pi2=0;pi2<7;pi2++){var wp2=wpts[pi2];if(pi2===0)ctx.moveTo(wp2.x,wp2.y);else ctx.lineTo(wp2.x,wp2.y);}
       ctx.stroke();ctx.setLineDash([]);ctx.restore();
@@ -1670,9 +1693,26 @@ window.__wishDone=function(){
   var tp=window.__treeTop?window.__treeTop():{x:0.5,y:0.2};
   window.__wishDustTo(tp.x,tp.y);
   setTimeout(function(){launchFireworks(3,false);},900);
-  if(wishN>=7){
+  if(wishN===7){
+    /* 七星连珠大典（仅第七颗触发一次）：金色闪屏 + 流星雨 + 满屏烟花 */
+    var fl=document.createElement("div");
+    fl.style.cssText="position:fixed;inset:0;z-index:120;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 50% 42%,rgba(255,238,190,.9),rgba(246,220,154,.3) 55%,rgba(0,0,0,0) 78%)";
+    document.body.appendChild(fl);
+    requestAnimationFrame(function(){fl.style.opacity="1";setTimeout(function(){fl.style.opacity="0";setTimeout(function(){fl.remove();},700);},700);});
+    window.__meteorShower&&window.__meteorShower(26);
+    shakeAmp=0.8;
+    setTimeout(function(){launchFireworks(8,true);},1200);
+    setTimeout(function(){launchFireworks(5,true);},2400);
+    toastMsg("✦ 七星连珠！七颗愿望挂满枝头——所愿皆成真");
+    setTimeout(function(){toastMsg("看天上 ✦ 这场流星雨是你们的");},3200);
+    /* 大典落幕后愿望归零：树上的星被星空收藏，可以从第一颗重新开始 */
+    setTimeout(function(){
+      wishN=0;try{localStorage.setItem("xmas_wish_n","0");}catch(e){}
+      toastMsg("七愿已被星空收藏 ✦ 可以从第一颗重新许愿");
+    },6500);
+  }else if(wishN>7){
     setTimeout(function(){launchFireworks(5,true);},1700);
-    toastMsg("✦ 七星连珠：愿望挂满枝头，这场流星雨属于你们");
+    toastMsg("✦ 第 "+wishN+" 颗许愿星 · 七星依旧相连");
   }else{
     toastMsg("✦ 第 "+wishN+" 颗许愿星挂上了枝头（永久保留）");
   }
