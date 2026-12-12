@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="display:none">BUILD v15.20 · 1212</div>
+  <div style="display:none">BUILD v15.21 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -2329,19 +2329,24 @@ const WASM_URLS=[
 ];
 const MODEL_URLS=[
   "./gesture_recognizer.task",
-  "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/gesture_recognizer.task"
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/gesture_recognizer.task",
+  "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
 ];
 function gstat(t){var el=document.getElementById("gestText");if(el)el.textContent=t;}
 /* 后台预热：页面一加载就开始下载识别库+模型（不碰摄像头），
    等她点进封面时基本已经就绪，不用再干等 */
 let visionP=null,recP=null;
+/* 每步都带超时：断流的下载（国内访问 Pages 常见）会在超时后自动放弃、换线路，
+   不再永远卡在「正在唤醒」 */
+function withTimeout(p,ms,what){
+  return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(what+"下载超时"));},ms);})]);
+}
 function warm(){
   if(visionP)return;
   visionP=(async()=>{
     let vision=null,lastImportErr=null;
     for(const vu of VISION_URLS){
-      try{vision=await import(vu);break;}catch(e){lastImportErr=e;}
+      try{vision=await withTimeout(import(vu),20000,"识别库");break;}catch(e){lastImportErr=e;}
     }
     if(!vision)throw lastImportErr||new Error("识别库加载失败");
     return vision;
@@ -2353,17 +2358,17 @@ function warm(){
     outer:
     for(const wu of WASM_URLS){
       let fileset;
-      try{fileset=await FilesetResolver.forVisionTasks(wu);}catch(e){lastErr=e;continue;}
+      try{fileset=await withTimeout(FilesetResolver.forVisionTasks(wu),25000,"内核");}catch(e){lastErr=e;continue;}
       for(const url of MODEL_URLS){
         try{
-          rec=await GestureRecognizer.createFromOptions(fileset,{
+          rec=await withTimeout(GestureRecognizer.createFromOptions(fileset,{
             baseOptions:{modelAssetPath:url,delegate:"GPU"},
             runningMode:"VIDEO",numHands:2,
             /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
             minHandDetectionConfidence:0.25,
             minHandPresenceConfidence:0.25,
             minTrackingConfidence:0.25
-          });
+          }),40000,"模型(8MB,慢网络多等一会)");
           break outer;
         }catch(e){lastErr=e;}
       }
@@ -2518,9 +2523,11 @@ async function start(){
     loop();
   }catch(e){
     started=false;
+    visionP=null;recP=null; /* 关键：清空缓存的失败 Promise，重试时真正重新下载 */
     window.__gestureFail();
     var msg=(e&&e.message)?e.message:String(e);
     if(/Permission|denied|NotAllowed/i.test(msg))msg="摄像头权限被拒绝了，请在地址栏允许摄像头";
+    else if(/超时/.test(msg))msg=msg+" · 网络太慢，点 ✋ 重试会接着下";
     else if(/https|http|fetch|network|import|resolve/i.test(msg))msg="网络加载失败：请把 gesture_recognizer.task 一起上传到仓库（或从 http 打开）";
     gstat("✋ 手势没连上 · "+msg+" · 点右上角 ✋ 重试，鼠标也能玩");
   }
