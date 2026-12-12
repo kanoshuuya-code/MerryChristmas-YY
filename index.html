@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="display:none">BUILD v15.27 · 1212</div>
+  <div style="display:none">BUILD v15.29 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -2347,6 +2347,10 @@ function renderAll(){buildRail();renderStage();}
 refreshDevBtn();
 renderAll();
 setGest("pack");
+/* 静态资源永久缓存（模型/wasm/音乐只下载一次） */
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
 </script>
 
 <!-- 手势识别（MediaPipe，自动启动） -->
@@ -2379,8 +2383,19 @@ function anyOk(ps){
     ps.forEach(function(p){Promise.resolve(p).then(res,function(e){le=e;if(++n===ps.length)rej(le);});});
   });
 }
-/* 流式下载模型：实时百分比 + 断流 9 秒自动换源 */
+/* 流式下载模型：实时百分比 + 断流 9 秒自动换源 + 浏览器永久缓存（只下载一次） */
 async function fetchModel(url,onProg){
+  let cache=null;
+  try{if(window.caches)cache=await caches.open("xmas-model-v1");}catch(e){}
+  if(cache){
+    try{
+      const hit=await cache.match(url);
+      if(hit){
+        const ab=await hit.arrayBuffer();
+        if(ab.byteLength>7000000){if(onProg)onProg(ab.byteLength,ab.byteLength);return new Uint8Array(ab);}
+      }
+    }catch(e){}
+  }
   const ctl=new AbortController();
   const r=await fetch(url,{signal:ctl.signal,cache:"no-store"});
   if(!r.ok||!r.body)throw new Error("HTTP "+r.status);
@@ -2398,6 +2413,7 @@ async function fetchModel(url,onProg){
   }finally{clearInterval(wd);}
   const buf=new Uint8Array(got);let off=0;
   for(let ci=0;ci<chunks.length;ci++){buf.set(chunks[ci],off);off+=chunks[ci].length;}
+  if(cache&&got>7000000){try{await cache.put(url,new Response(buf.slice().buffer));}catch(e){}}
   return buf;
 }
 function warm(){
@@ -2434,16 +2450,24 @@ function warm(){
       try{buf=await fetchModel(SRC[mi],prog);break;}catch(e){lastErr=e;}
     }
     if(!buf)throw lastErr||new Error("模型下载失败");
-    gstat("✋ 模型已就位 · 正在启动…");
     let rec=null;
-    for(const del of ["GPU","CPU"]){ /* GPU 初始化失败就换 CPU（同一份内存模型，秒切） */
+    gstat("✋ 模型已就位 · 启动 GPU 加速…");
+    try{rec=await withTimeout(GestureRecognizer.createFromOptions(fileset,{
+      baseOptions:{modelAssetBuffer:buf,delegate:"GPU"},
+      runningMode:"VIDEO",numHands:2,
+      /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
+      minHandDetectionConfidence:0.25,
+      minHandPresenceConfidence:0.25,
+      minTrackingConfidence:0.25}),12000,"GPU启动");}
+    catch(e){lastErr=e;}
+    if(!rec){
+      gstat("✋ GPU 不可用 · 切换兼容模式…");
       try{rec=await withTimeout(GestureRecognizer.createFromOptions(fileset,{
-        baseOptions:{modelAssetBuffer:buf,delegate:del},
+        baseOptions:{modelAssetBuffer:buf,delegate:"CPU"},
         runningMode:"VIDEO",numHands:2,
-        /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
         minHandDetectionConfidence:0.25,
         minHandPresenceConfidence:0.25,
-        minTrackingConfidence:0.25}),30000,"启动");break;}
+        minTrackingConfidence:0.25}),30000,"CPU启动");}
       catch(e){lastErr=e;}
     }
     if(!rec)throw lastErr||new Error("模型加载失败");
