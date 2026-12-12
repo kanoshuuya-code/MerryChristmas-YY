@@ -408,12 +408,12 @@ canvas{display:block}
   </div>
   <div id="gestHint"><span class="gdot"></span><span id="gestIcon">🖐</span><span id="gestText">正在唤醒星光之手…</span></div>
   <div id="topbar">
-    <button class="tbtn" id="admBtn" title="管理入口">⚙</button>
+    <button class="tbtn" id="admBtn" title="管理入口" style="display:none">⚙</button>
     <button class="tbtn" id="zenBtn" title="沉浸模式（收起贺卡 · 欣赏圣诞树）">✦</button>
     <button class="tbtn" id="camBtn" title="手势识别">✋</button>
     <button class="tbtn" id="bgmBtn" title="音乐">🎵</button>
   </div>
-  <div id="devChip">🔓 测试模式 · 七包全开</div>
+  <div id="devChip" style="display:none">🔓 测试模式 · 七包全开</div>
   <video id="camPrev" muted playsinline></video>
   <div class="palmRing" id="palmRing"></div>
   <div class="palmRing" id="palmRing2"></div>
@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="position:absolute;right:10px;bottom:8px;font-size:10px;letter-spacing:2px;color:rgba(243,233,210,.38);font-family:'Cormorant Garamond',serif">BUILD v15.19 · 1212</div>
+  <div style="display:none">BUILD v15.20 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -1950,7 +1950,7 @@ $("abPreview").addEventListener("click",function(){
 function refreshDevBtn(){
   var b=$("abDev"),chip=$("devChip");
   b.textContent=window.DEV_UNLOCK?"🔓 开放模式：开（七包全开）":"🔒 开放模式：关（按日期锁）";
-  chip.style.display=window.DEV_UNLOCK?"block":"none";
+  chip.style.display="none"; /* 正式版：测试角标永不显示 */
 }
 $("abDev").addEventListener("click",function(){
   window.DEV_UNLOCK=!window.DEV_UNLOCK;
