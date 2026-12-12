@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="display:none">BUILD v15.22 · 1212</div>
+  <div style="display:none">BUILD v15.23 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -2312,71 +2312,73 @@ setGest("pack");
 <!-- 手势识别（MediaPipe，自动启动） -->
 <script type="module">
 /* 手势识别（MediaPipe）
-   引擎+模型全部优先读本地（tasks-vision.js / wasm/ / gesture_recognizer.task），
-   本地读不到 → npmmirror 国内镜像（无需加速器）→ jsdelivr/unpkg 兜底。
-   注：本地引擎用 .js 后缀——部分静态托管对 .mjs 返回错误 MIME，模块会加载失败白等回退。 */
-const VISION_URLS=[
-  "./tasks-vision.js",
-  "https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files/vision_bundle.mjs",
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm",
-  "https://unpkg.com/@mediapipe/tasks-vision@0.10.14/+esm"
-];
-const WASM_URLS=[
-  "./wasm",
-  "https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files/wasm",
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
-  "https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm"
-];
-const MODEL_URLS=[
-  "./gesture_recognizer.task",
-  /* jsDelivr 直接镜像 GitHub 仓库文件：国内可访问，实测 2~3 秒拿到完整 8.4MB */
+   加载策略：本地文件与「国内可达镜像」并行竞速，谁先到用谁——
+   不串行排队干等，单条线路断流也不卡死。
+   引擎/内核：npmmirror 国内镜像；模型（8.4MB，镜像站都没有）：
+   jsDelivr 直接镜像 GitHub 仓库（实测国内 2~3 秒拿到全量）。
+   注：本地引擎用 .js 后缀——部分静态托管对 .mjs 返回错误 MIME。 */
+const ENGINE_RACE=["./tasks-vision.js","https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files/vision_bundle.mjs"];
+const ENGINE_FALLBACK=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm","https://unpkg.com/@mediapipe/tasks-vision@0.10.14/+esm"];
+const WASM_RACE=["./wasm","https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files/wasm"];
+const WASM_FALLBACK=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm","https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm"];
+const MODEL_RACE=["./gesture_recognizer.task",
   "https://cdn.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
-  "https://fastly.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
-  "https://gcore.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
-  "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
-];
+  "https://fastly.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task"];
+const MODEL_FALLBACK="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
 function gstat(t){var el=document.getElementById("gestText");if(el)el.textContent=t;}
-/* 后台预热：页面一加载就开始下载识别库+模型（不碰摄像头），
-   等她点进封面时基本已经就绪，不用再干等 */
+/* 后台预热：页面一加载就开始下载识别库+模型（不碰摄像头） */
 let visionP=null,recP=null;
-/* 每步都带超时：断流的下载（国内访问 Pages 常见）会在超时后自动放弃、换线路，
-   不再永远卡在「正在唤醒」 */
 function withTimeout(p,ms,what){
   return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(what+"下载超时"));},ms);})]);
+}
+/* 并行竞速：任一成功即返回；全部失败才抛错 */
+function anyOk(ps){
+  return new Promise(function(res,rej){
+    let n=0,le=null;
+    ps.forEach(function(p){Promise.resolve(p).then(res,function(e){le=e;if(++n===ps.length)rej(le);});});
+  });
 }
 function warm(){
   if(visionP)return;
   visionP=(async()=>{
-    let vision=null,lastImportErr=null;
-    for(const vu of VISION_URLS){
-      try{vision=await withTimeout(import(vu),20000,"识别库");break;}catch(e){lastImportErr=e;}
+    gstat("✋ 手势引擎加载中…");
+    try{return await anyOk(ENGINE_RACE.map(function(u){return withTimeout(import(u),20000,"引擎");}));}
+    catch(e){
+      let le=e;
+      for(const u of ENGINE_FALLBACK){
+        try{return await withTimeout(import(u),25000,"引擎");}catch(e2){le=e2;}
+      }
+      throw le;
     }
-    if(!vision)throw lastImportErr||new Error("识别库加载失败");
-    return vision;
   })();
   recP=(async()=>{
     const vision=await visionP;
     const {GestureRecognizer,FilesetResolver}=vision;
-    let rec=null,lastErr=null;
-    outer:
-    for(const wu of WASM_URLS){
-      let fileset;
-      try{fileset=await withTimeout(FilesetResolver.forVisionTasks(wu),25000,"内核");}catch(e){lastErr=e;continue;}
-      for(const url of MODEL_URLS){
-        try{
-          rec=await withTimeout(GestureRecognizer.createFromOptions(fileset,{
-            baseOptions:{modelAssetPath:url,delegate:"GPU"},
-            runningMode:"VIDEO",numHands:2,
-            /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
-            minHandDetectionConfidence:0.25,
-            minHandPresenceConfidence:0.25,
-            minTrackingConfidence:0.25
-          }),40000,"模型(8MB,慢网络多等一会)");
-          break outer;
-        }catch(e){lastErr=e;}
+    gstat("✋ 引擎就绪 · 加载内核…");
+    let fileset=null,lastErr=null;
+    try{fileset=await anyOk(WASM_RACE.map(function(u){return withTimeout(FilesetResolver.forVisionTasks(u),30000,"内核");}));}
+    catch(e){lastErr=e;
+      for(const u of WASM_FALLBACK){
+        try{fileset=await withTimeout(FilesetResolver.forVisionTasks(u),30000,"内核");break;}catch(e2){lastErr=e2;}
       }
     }
+    if(!fileset)throw lastErr;
+    gstat("✋ 内核就绪 · 下载手势模型(8MB)…");
+    const mk=function(u,del){return GestureRecognizer.createFromOptions(fileset,{
+      baseOptions:{modelAssetPath:u,delegate:del},
+      runningMode:"VIDEO",numHands:2,
+      /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
+      minHandDetectionConfidence:0.25,
+      minHandPresenceConfidence:0.25,
+      minTrackingConfidence:0.25});};
+    let rec=null;
+    for(const del of ["GPU","CPU"]){ /* GPU 初始化失败就整组换 CPU 再来一轮 */
+      try{rec=await anyOk(MODEL_RACE.map(function(u){return withTimeout(mk(u,del),40000,"模型");}));break;}
+      catch(e){lastErr=e;}
+    }
+    if(!rec){try{rec=await withTimeout(mk(MODEL_FALLBACK,"CPU"),45000,"模型");}catch(e){lastErr=e;}}
     if(!rec)throw lastErr||new Error("模型加载失败");
+    gstat("✋ 模型就绪 · 点 ✋ 开启摄像头");
     return rec;
   })();
   recP.catch(()=>{}); /* 预热失败不打扰，正式启动时会重试 */
