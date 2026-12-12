@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="display:none">BUILD v15.25 · 1212</div>
+  <div style="display:none">BUILD v15.27 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -514,7 +514,7 @@ canvas{display:block}
 </div>
 
 <div id="toast"></div>
-<video id="bgm" src="bgm.mov" loop playsinline autoplay muted class="hidden"></video>
+<audio id="bgm" src="bgm.m4a" loop autoplay muted></audio>
 <video id="camVideo" class="hidden" muted playsinline></video>
 
 <script>
@@ -2361,9 +2361,10 @@ const ENGINE_RACE=["./tasks-vision.js","https://registry.npmmirror.com/@mediapip
 const ENGINE_FALLBACK=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm","https://unpkg.com/@mediapipe/tasks-vision@0.10.14/+esm"];
 const WASM_RACE=["./wasm","https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files/wasm"];
 const WASM_FALLBACK=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm","https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm"];
-const MODEL_RACE=["./gesture_recognizer.task",
-  "https://cdn.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
-  "https://fastly.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task"];
+const MODEL_RACE=["https://cdn.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
+  "https://fastly.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
+  "./gesture_recognizer.task",
+  "https://gcore.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task"];
 const MODEL_FALLBACK="https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
 function gstat(t){var el=document.getElementById("gestText");if(el)el.textContent=t;}
 /* 后台预热：页面一加载就开始下载识别库+模型（不碰摄像头） */
@@ -2377,6 +2378,27 @@ function anyOk(ps){
     let n=0,le=null;
     ps.forEach(function(p){Promise.resolve(p).then(res,function(e){le=e;if(++n===ps.length)rej(le);});});
   });
+}
+/* 流式下载模型：实时百分比 + 断流 9 秒自动换源 */
+async function fetchModel(url,onProg){
+  const ctl=new AbortController();
+  const r=await fetch(url,{signal:ctl.signal,cache:"no-store"});
+  if(!r.ok||!r.body)throw new Error("HTTP "+r.status);
+  const total=+r.headers.get("content-length")||8373440;
+  const reader=r.body.getReader(),chunks=[];
+  let got=0,last=Date.now();
+  const wd=setInterval(function(){if(Date.now()-last>9000){try{ctl.abort();}catch(e){}}},2000);
+  try{
+    for(;;){
+      const rd=await reader.read();
+      if(rd.done)break;
+      chunks.push(rd.value);got+=rd.value.length;last=Date.now();
+      if(onProg)onProg(got,total);
+    }
+  }finally{clearInterval(wd);}
+  const buf=new Uint8Array(got);let off=0;
+  for(let ci=0;ci<chunks.length;ci++){buf.set(chunks[ci],off);off+=chunks[ci].length;}
+  return buf;
 }
 function warm(){
   if(visionP)return;
@@ -2403,20 +2425,27 @@ function warm(){
       }
     }
     if(!fileset)throw lastErr;
-    gstat("✋ 内核就绪 · 下载手势模型(8MB)…");
-    const mk=function(u,del){return GestureRecognizer.createFromOptions(fileset,{
-      baseOptions:{modelAssetPath:u,delegate:del},
-      runningMode:"VIDEO",numHands:2,
-      /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
-      minHandDetectionConfidence:0.25,
-      minHandPresenceConfidence:0.25,
-      minTrackingConfidence:0.25});};
+    /* 模型先下载进内存（有百分比+断流换源），再交给引擎；GPU→CPU 重试不重复下载 */
+    gstat("✋ 内核就绪 · 下载手势模型（约 8MB）…");
+    const prog=function(got,tot){gstat("✋ 下载手势模型 "+Math.round(got/tot*100)+"%");};
+    const SRC=MODEL_RACE.concat([MODEL_FALLBACK]);
+    let buf=null;
+    for(var mi=0;mi<SRC.length;mi++){
+      try{buf=await fetchModel(SRC[mi],prog);break;}catch(e){lastErr=e;}
+    }
+    if(!buf)throw lastErr||new Error("模型下载失败");
+    gstat("✋ 模型已就位 · 正在启动…");
     let rec=null;
-    for(const del of ["GPU","CPU"]){ /* GPU 初始化失败就整组换 CPU 再来一轮 */
-      try{rec=await anyOk(MODEL_RACE.map(function(u){return withTimeout(mk(u,del),40000,"模型");}));break;}
+    for(const del of ["GPU","CPU"]){ /* GPU 初始化失败就换 CPU（同一份内存模型，秒切） */
+      try{rec=await withTimeout(GestureRecognizer.createFromOptions(fileset,{
+        baseOptions:{modelAssetBuffer:buf,delegate:del},
+        runningMode:"VIDEO",numHands:2,
+        /* 门槛降到最低：宁可偶尔误判，也不能看不到第二只手 */
+        minHandDetectionConfidence:0.25,
+        minHandPresenceConfidence:0.25,
+        minTrackingConfidence:0.25}),30000,"启动");break;}
       catch(e){lastErr=e;}
     }
-    if(!rec){try{rec=await withTimeout(mk(MODEL_FALLBACK,"CPU"),45000,"模型");}catch(e){lastErr=e;}}
     if(!rec)throw lastErr||new Error("模型加载失败");
     gstat("✋ 模型就绪 · 点 ✋ 开启摄像头");
     return rec;
