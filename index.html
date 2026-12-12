@@ -431,7 +431,7 @@ canvas{display:block}
     <div class="ec-t4">🎵 音乐会自己响起 · 进入后自动开启手势识别</div>
   </div>
   <div class="ec-foot">DEC 19 — 25 · 2026 · 七 个 夜 晚</div>
-  <div style="display:none">BUILD v15.21 · 1212</div>
+  <div style="display:none">BUILD v15.22 · 1212</div>
 </div>
 
 <!-- 手势教学 -->
@@ -2329,7 +2329,10 @@ const WASM_URLS=[
 ];
 const MODEL_URLS=[
   "./gesture_recognizer.task",
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/gesture_recognizer.task",
+  /* jsDelivr 直接镜像 GitHub 仓库文件：国内可访问，实测 2~3 秒拿到完整 8.4MB */
+  "https://cdn.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
+  "https://fastly.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
+  "https://gcore.jsdelivr.net/gh/kanoshuuya-code/MerryChristmas-YY@main/gesture_recognizer.task",
   "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
 ];
 function gstat(t){var el=document.getElementById("gestText");if(el)el.textContent=t;}
