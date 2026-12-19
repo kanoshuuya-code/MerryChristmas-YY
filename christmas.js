@@ -54,7 +54,7 @@ function chime(notes=[659,988]){
  });
 }
 const gift=(()=>{
- const story=window.STORY, boxes=story.boxes, names=['初遇惊喜','一条围巾','雪橇来客','冬至甜汤','拼在一起','平安夜','圣诞快乐','月亮偏心'];
+ const story=window.STORY, boxes=story.boxes, names=['初遇惊喜','一条围巾','雪橇来客','冬至甜汤','拼在一起','平安夜','圣诞快乐','月亮偏心','同看极光'];
  const opened=new Set(read('opened',[]).filter(v=>Number.isInteger(v)&&boxes[v]));
  const photos={...read('photos',{}),...story.photos};
  const image=i=>photos[i]||'assets/card-'+(i+1)+'.webp';
@@ -69,14 +69,15 @@ const gift=(()=>{
  const dlg=$('dialog'),body=$('content'),card=$('card'),pack=$('pack'),item=$('item'),orb=$('orb');
  const line=(en,title)=>'<div class="kicker">'+esc(en)+'</div><h2 id="caption">'+esc(title)+'</h2>';
  function show(type,content,paper=false){
+   window.fair?.leave();
    modal=type;dlg.classList.toggle('paper',paper);dlg.setAttribute('aria-labelledby','caption');
    body.innerHTML=content;
    if(!dlg.open)dlg.showModal();
    dlg.scrollTop=0;dlg.querySelector('.close').focus({preventScroll:true});
  }
- function close(){modal='';dlg.close()}
+ function close(){window.fair?.leave();modal='';dlg.close()}
  dlg.querySelector('.close').onclick=close;
- dlg.addEventListener('cancel',()=>modal='');
+ dlg.addEventListener('cancel',()=>{window.fair?.leave();modal=''});
  dlg.onclick=e=>{if(e.target===dlg&&!(e.clientX>dlg.getBoundingClientRect().left&&e.clientX<dlg.getBoundingClientRect().right&&e.clientY>dlg.getBoundingClientRect().top&&e.clientY<dlg.getBoundingClientRect().bottom))close()};
  const rail=$('timeline');
  function renderRail(){
@@ -85,8 +86,8 @@ const gift=(()=>{
    $('album').setAttribute('aria-label','闪卡册，已收集 '+opened.size+' 张');
  }
  function trading(i){
-   const rare=i===7;
-   return '<img src="'+esc(image(i))+'" alt="'+names[i]+'"><span class="inscription"><small>✦　'+(rare?'S E C R E T':'NO. '+pad(i+1)+' / 07')+'　✦</small><strong>'+names[i]+'</strong><em>'+(rare?'Only for YY':'Moonlit Wishes')+'</em></span><span class="foil"></span>';
+   const label=i===8?'A U R O R A':i===7?'S E C R E T':'NO. '+pad(i+1)+' / 07';
+   return '<img src="'+esc(image(i))+'" alt="'+names[i]+'"><span class="inscription"><small>✦　'+label+'　✦</small><strong>'+names[i]+'</strong><em>'+(i>=7?'Only for YY':'Moonlit Wishes')+'</em></span><span class="foil"></span>';
  }
  function status(){
    if(!locked(day)||scene!=='home')return;
@@ -192,6 +193,11 @@ const gift=(()=>{
    };
    if($('again'))$('again').onclick=()=>wheel(i);
    if($('final'))$('final').onclick=()=>lastLetter();
+   if(i===4&&window.fair){
+     const play=document.createElement('button');
+     play.className='glass';play.textContent='拼一张合照';play.onclick=()=>window.fair.play(1);
+     $('keep').parentElement.append(play);
+   }
    $('repeat').onclick=()=>{close();render('pack')};
    $('keep').onclick=()=>saveCard(i);
  }
@@ -210,7 +216,7 @@ const gift=(()=>{
      for(const [p,col] of [[0,'#101020be'],[.2,'transparent'],[.6,'transparent'],[1,'#08132cf7']])g.addColorStop(p,col);
      c.fillStyle=g;c.fillRect(0,0,900,1350);
      c.strokeStyle=c.fillStyle='#ffe1a1';c.lineWidth=5;c.strokeRect(20,20,860,1310);
-     c.lineWidth=2;c.strokeRect(32,32,836,1286);c.textAlign='center';c.font='32px Georgia';c.fillText('✦    TO  YY    ·    '+(i===7?'SECRET':'2026.'+date(i))+'    ✦',450,115);
+     c.lineWidth=2;c.strokeRect(32,32,836,1286);c.textAlign='center';c.font='32px Georgia';c.fillText('✦    TO  YY    ·    '+(i===8?'AURORA':i===7?'SECRET':'2026.'+date(i))+'    ✦',450,115);
      c.font='68px serif';c.fillText(names[i],450,1130);
      c.font='88px Vibes, cursive';c.fillText('Moonlit Wishes',450,1248);
      const a=document.createElement('a');a.download='YY-'+names[i]+'.jpg';a.href=canvas.toDataURL('image/jpeg',.94);a.click();
@@ -253,6 +259,7 @@ const gift=(()=>{
      close();day=i;render(locked(i)?'home':opened.has(i)?'card':'pack');
    });
    if($('readFinal'))$('readFinal').onclick=()=>lastLetter();
+   window.fair?.albumEntry(body);
  }
  function hiddenCard(){
    const found=secret;secret=true;write('libra',true);
@@ -299,6 +306,10 @@ const gift=(()=>{
  function releaseWish(){write('wish_n',read('wish_n',0)+1);lights.shake();lights.constellation('heart');celebrate();chime([659,784,988,1319]);toast('愿你的心愿，在某个平常的日子里实现')}
  function help(){
    show('help',line('DEC 19 — 25　·　2026','给姚悦的七个夜晚')+'<div class="instructions"><b>拆盲盒</b><span>选一晚，拿出卡包，拖开封口。轻点按钮也能拆。</span><b>看流光</b><span>在闪卡上移动手指，轻点一下，就能读到写给你的信。</span><b>藏星星</b><span>天空有一串连起来的小星星，碰一下试试。许愿树还有七颗星等你点亮。</span><b>小魔法</b><span>拨动水晶球让雪飞起来，点夜空放烟花。右上角可以打开手势互动。</span></div><p class="muted">收藏和心愿只保存在当前浏览器中。</p>');
+   if(window.fair){
+     const link=document.createElement('button');
+     link.className='gold';link.textContent='去游乐园集章';link.onclick=window.fair.hub;body.append(link);
+   }
  }
  $('help').onclick=help;
  $('brand').onclick=()=>{if(!busy){render('home');celebrate()}};
@@ -367,7 +378,8 @@ const gift=(()=>{
    if(e.target===document.body&&['Enter',' '].includes(e.key)){e.preventDefault();take()}
  });
  render();
- return {show,close,move,flip,take,tear,shake,releaseWish,foil,
+ return {show,close,move,flip,take,tear,shake,releaseWish,foil,trading,saveCard,
+   get busy(){return busy},
    get scene(){return scene},get progress(){return progress},
    get paused(){return busy||(dlg.open&&modal!=='letter')},get dialog(){return dlg.open}};
 })();

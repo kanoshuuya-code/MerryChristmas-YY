@@ -17,6 +17,11 @@ function handControls(){
  function update(res,t){
    const hands=res.landmarks,types=res.gestures.map(list=>list[0]?.categoryName);
    const status=s=>$('status').textContent=s;
+   if(window.fair?.catchPalm){
+     reset();
+     window.fair.catchPalm(hands.length?1-hands[0][9].x:null);
+     status('左右移动手掌接星星');return;
+   }
    if(gift.paused){reset();return}
    if(!hands.length){
      if(wish)gift.releaseWish();
@@ -99,8 +104,8 @@ function handControls(){
    }
    tick=requestAnimationFrame(frame);
  }
- async function start(){
-   gift.close();
+ async function start(inGame=false){
+   if(inGame!==true)gift.close();
    const active=++token;
    btn.setAttribute('aria-pressed','true');camera.hidden=false;$('status').textContent='等待相机权限';
    try{
@@ -112,7 +117,7 @@ function handControls(){
      $('status').textContent='正在加载手势模型…';
      if(!promise)promise=init().catch(error=>{promise=null;throw error});
      model=await promise;
-     if(active===token)tick=requestAnimationFrame(frame);
+     if(active===token){tick=requestAnimationFrame(frame);return true}
    }catch(e){if(active===token)fail(e)}
  }
  btn.onclick=()=>{
@@ -122,6 +127,7 @@ function handControls(){
    if(supported)$('enable').onclick=start;
  };
  $('stopCam').onclick=stop;
+ window.starCamera={start:()=>start(true),stop,get active(){return !camera.hidden}};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  addEventListener('pagehide',stop);
 })();

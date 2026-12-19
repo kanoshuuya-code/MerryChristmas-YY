@@ -11,9 +11,10 @@
 <link rel="preload" as="image" href="assets/night.webp">
 <link rel="preload" as="image" href="assets/pack.webp">
 <link rel="stylesheet" href="winter.css">
+<link rel="stylesheet" href="park.css">
 </head>
 <body>
-<div class="sky"></div><canvas id="snow" aria-hidden="true"></canvas>
+<div class="sky"></div><canvas id="aurora" aria-hidden="true" hidden></canvas><canvas id="snow" aria-hidden="true"></canvas>
 <header>
   <button id="brand" aria-label="To YY"><img src="assets/moon.svg" alt="">To YY</button>
   <nav>
@@ -58,6 +59,29 @@
 <svg viewBox="0 0 145 110" fill="none" aria-hidden="true"><path d="M12 53L77 12L125 53L110 96L12 53M12 53L21 91" stroke-dasharray="3 4"/><path id="traced" pathLength="1" d="M21 91L12 53L77 12L125 53L110 96L12 53"/></svg>
 <b></b><b></b><b></b><b></b><b></b>
 </button>
+<button id="park" aria-label="星光游乐园">
+  <span class="bauble" aria-hidden="true">
+    <svg viewBox="0 0 80 94">
+      <defs>
+        <radialGradient id="ruby" cx=".32" cy=".26" r=".77">
+          <stop stop-color="#ff9983"/><stop offset=".29" stop-color="#d84348"/>
+          <stop offset=".71" stop-color="#901e39"/><stop offset=".9" stop-color="#61172f"/><stop offset="1" stop-color="#cb6755"/>
+        </radialGradient>
+        <linearGradient id="metal"><stop stop-color="#ca8750"/><stop offset=".26" stop-color="#fff4be"/><stop offset=".6" stop-color="#e8ab61"/><stop offset="1" stop-color="#fff0b4"/></linearGradient>
+      </defs>
+      <circle cx="40" cy="55" r="34" fill="url(#ruby)" stroke="url(#metal)" stroke-width="1.8"/>
+      <path d="M14 34 Q40 53 66 34 M10 70 Q40 48 70 70" fill="none" stroke="#ffda86" opacity=".5" stroke-dasharray="1 3"/>
+      <path fill="none" stroke="#ffeeb9" stroke-linecap="round" stroke-width="3" opacity=".66" d="M15 45Q16 40 22 36"/>
+      <path fill="url(#metal)" d="M30 23v-9h20v9zM26 48h28v6H26zM28 56h24v11H28z"/>
+      <path d="M40 48c-16-2-9-13-4-7l4 7c15-2 10-13 4-7Z" fill="none" stroke="#ffeab2" stroke-width="2.5"/>
+      <path d="M40 48v19" stroke="#aa3948" stroke-width="3"/>
+      <path fill="url(#metal)" fill-rule="evenodd" d="M40 15Q28-6 20 5q-8 11 20 11Q66 18 60 5Q53-6 40 15 M36 13Q22 0 23 9Q24 13 36 13 M44 13Q56 0 57 9Q57 13 44 13"/>
+      <g fill="currentColor"><path d="m15 48 1 5 4 1-4 1-1 5-1-5-4-1 4-1Zm48-11 1 5 4 1-4 1-1 5-1-5-4-1 4-1Z"/></g>
+    </svg>
+    <span id="seals"></span>
+  </span>
+  <span class="park-label">游乐园</span>
+</button>
 <footer>
   <button id="album" class="glass"><i data-icon="cards"></i>闪卡册 <small id="count"></small></button>
   <button id="tree" class="glass"><i data-icon="tree"></i>许愿树</button>
@@ -71,6 +95,7 @@
 <script src="letters.js"></script>
 <script src="lights.js"></script>
 <script src="christmas.js"></script>
+<script src="park.js"></script>
 <script src="hands.js"></script>
 </body>
 </html>
