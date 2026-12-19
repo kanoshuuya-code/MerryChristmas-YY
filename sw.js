@@ -1,40 +1,32 @@
-/* 星愿水晶球 · 静态资源永久缓存
-   策略：大文件（模型/wasm/引擎/音乐/视频）缓存优先，下载一次终身有效；
-   页面本身（index.html）永远走网络，保证更新即时生效。 */
-const C = "xmas-static-v2";
-self.addEventListener("install", function(){ self.skipWaiting(); });
-self.addEventListener("activate", function(e){ e.waitUntil(self.clients.claim()); });
-self.addEventListener("fetch", function(e){
-  if(e.request.method !== "GET") return;
-  const u = new URL(e.request.url);
-  /* 网页本体：网络优先；GitHub 抽风打不开时，回退到本地存档 */
-  if(u.origin === location.origin && (u.pathname.endsWith("/") || /index\.html$/.test(u.pathname))){
-    e.respondWith((async function(){
-      const c = await caches.open(C);
-      try{
-        const r = await fetch(e.request);
-        if(r.ok) c.put(e.request, r.clone());
-        return r;
-      }catch(err){
-        const hit = await c.match(e.request);
-        if(hit) return hit;
-        throw err;
-      }
-    })());
-    return;
+const STATIC = 'yy-snow-v3-' + self.registration.scope;
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  // Clear only this site's legacy files, including any cached video.
+  for (const key of ['xmas-static-v1', 'xmas-static-v2']) {
+    if (!(await caches.has(key))) continue;
+    const cache = await caches.open(key);
+    const entries = await cache.keys();
+    await Promise.all(entries.filter(r => r.url.startsWith(self.registration.scope)).map(r => cache.delete(r)));
   }
-  /* 只缓存本站 + 两个 CDN */
-  const hostOK = u.origin === location.origin
-    || /(^|\.)jsdelivr\.net$/.test(u.hostname)
-    || /(^|\.)npmmirror\.com$/.test(u.hostname);
-  if(!hostOK) return;
-  /* 只缓存大文件类型 */
-  if(!/\.(task|wasm|mjs|js|m4a|mp4|mov|png|jpe?g|woff2?)$/.test(u.pathname)) return;
-  e.respondWith(caches.open(C).then(async function(c){
-    const hit = await c.match(e.request);
-    if(hit) return hit;
-    const r = await fetch(e.request);
-    if(r.ok) c.put(e.request, r.clone());
-    return r;
-  }));
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope) || req.headers.has('range')) return;
+  const file = req.url.slice(self.registration.scope.length).split('?')[0];
+  if (!/^(?:wasm\/[^/]+|gesture_recognizer\.task|tasks-vision\.js|assets\/[^/]+|index\.html|letters\.js|hands\.js|lights\.js|christmas\.js|winter\.css)?$/.test(file)) return;
+  const immutable = /^(?:wasm\/|gesture_recognizer|tasks-vision|assets\/)/.test(file);
+  event.respondWith((async () => {
+    const cache = await caches.open(STATIC).catch(() => null);
+    const hit = await cache?.match(req);
+    if (immutable && hit) return hit;
+    try {
+      const res = await fetch(req, {cache: 'no-cache'});
+      if (res.ok && cache) await cache.put(req, res.clone()).catch(() => {});
+      return res;
+    } catch (error) {
+      if (hit) return hit;
+      throw error;
+    }
+  })());
 });
