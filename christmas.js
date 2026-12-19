@@ -311,10 +311,11 @@ const gift=(()=>{
  let drag=null;
  document.addEventListener('pointerdown',e=>{
    if(e.button!==0||busy||dlg.open)return;
-   const type=e.target.closest('#globe')?'globe':e.target.closest('#pack')?'pack':e.target.closest('#card')?'card':e.target.closest('button,#timeline,#camera')?'ui':'sky';
+   // Hit the full stationary slot even while the foil is rotating edge-on.
+   const type=e.target.closest('#globe')?'globe':e.target.closest('#item')?scene:e.target.closest('button,#timeline,#camera')?'ui':'sky';
    if(type==='ui')return;
    drag={type,x:e.clientX,y:e.clientY,last:e.clientX,id:e.pointerId,dist:0};
-   if(type!=='sky')e.target.setPointerCapture(e.pointerId);
+   if(type!=='sky')(type==='globe'?$('globe'):item).setPointerCapture(e.pointerId);
  });
  document.addEventListener('pointermove',e=>{
    if(dlg.open)return;
