@@ -8,16 +8,19 @@
 <title>给 YY 的圣诞盲盒 · Merry Christmas</title>
 <link rel="icon" href="assets/moon.svg" type="image/svg+xml">
 <link rel="preload" as="font" href="assets/script.woff2" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="assets/night.webp">
+<link rel="preload" as="image" media="(orientation:landscape)" href="assets/noel.webp">
+<link rel="preload" as="image" media="(orientation:portrait)" href="assets/noel-vertical.webp">
 <link rel="preload" as="image" href="assets/pack.webp">
 <link rel="stylesheet" href="winter.css">
 <link rel="stylesheet" href="park.css">
+<link rel="stylesheet" href="crystal.css">
 </head>
 <body>
 <div class="sky"></div><canvas id="aurora" aria-hidden="true" hidden></canvas><canvas id="snow" aria-hidden="true"></canvas>
 <header>
   <button id="brand" aria-label="To YY"><img src="assets/moon.svg" alt="">To YY</button>
   <nav>
+    <button id="immerse" class="glass circle" aria-label="沉浸模式" aria-pressed="false" title="沉浸模式"><i data-icon="expand"></i></button>
     <button id="cam" class="glass" aria-label="手势互动" aria-pressed="false"><i data-icon="hand"></i><span>手势互动</span></button>
     <button id="music" class="circle glass" aria-label="播放音乐" aria-pressed="false"><i data-icon="music"></i></button>
     <button id="help" class="circle glass" aria-label="玩法说明"><i data-icon="help"></i></button>
@@ -32,9 +35,17 @@
     <div class="aura"></div>
     <button class="arrow glass circle" id="prev" aria-label="上一夜"><i data-icon="left"></i></button>
     <div id="orb">
-     <button id="globe" aria-label="轻摇水晶球"><canvas id="pine" width="900" height="900"></canvas><span class="reflection"></span></button>
+     <canvas id="ribbonBack" aria-hidden="true"></canvas>
+     <button id="globe" aria-label="轻点散开圣诞树，长按进入沉浸模式">
+       <span class="ice"></span>
+       <canvas id="cluster" width="960" height="960"></canvas>
+       <canvas id="pine" width="960" height="960"></canvas>
+       <span class="reflection"></span>
+     </button>
+     <canvas id="ribbonFront" aria-hidden="true"></canvas>
+     <div id="orbit" hidden></div>
      <div id="ornaments" hidden></div>
-     <div class="base"><span id="engraving"></span></div>
+     <div class="plinth"><canvas id="bronze" width="1000" height="230"></canvas><span id="engraving"></span></div>
     </div>
     <div class="item" id="item" hidden>
       <div id="tilt">
@@ -54,6 +65,16 @@
     <p id="hint" aria-live="polite"></p>
   </div>
   <div id="timeline" role="group" aria-label="选择夜晚"></div>
+  <div id="studio" hidden>
+    <p id="studioHint" aria-live="polite"></p>
+    <div id="patterns" role="group" aria-label="粒子造型">
+      <button data-shape="tree"><i data-icon="tree"></i>圣诞树</button>
+      <button data-shape="swirl"><i data-icon="galaxy"></i>星海</button>
+      <button data-shape="heart"><i data-icon="heart"></i>心跳</button>
+      <button data-shape="moon"><i data-icon="crescent"></i>弯月</button>
+      <button data-shape="yy"><i data-icon="star"></i>YY</button>
+    </div>
+  </div>
 </main>
 <button id="stars" aria-label="连接天上的星星">
 <svg viewBox="0 0 145 110" fill="none" aria-hidden="true"><path d="M12 53L77 12L125 53L110 96L12 53M12 53L21 91" stroke-dasharray="3 4"/><path id="traced" pathLength="1" d="M21 91L12 53L77 12L125 53L110 96L12 53"/></svg>
@@ -93,6 +114,7 @@
 <div id="toast" role="status"></div>
 <audio id="bgm" loop preload="none" src="bgm.m4a"></audio>
 <script src="letters.js"></script>
+<script src="crystal.js"></script>
 <script src="lights.js"></script>
 <script src="christmas.js"></script>
 <script src="park.js"></script>

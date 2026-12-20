@@ -14,7 +14,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope) || req.headers.has('range')) return;
   const file = req.url.slice(self.registration.scope.length).split('?')[0];
-  if (!/^(?:wasm\/[^/]+|gesture_recognizer\.task|tasks-vision\.js|assets\/[^/]+|index\.html|letters\.js|hands\.js|lights\.js|christmas\.js|winter\.css|park\.(js|css))?$/.test(file)) return;
+  if (!/^(?:wasm\/[^/]+|gesture_recognizer\.task|tasks-vision\.js|assets\/[^/]+|index\.html|letters\.js|hands\.js|lights\.js|christmas\.js|winter\.css|(?:park|crystal)\.(js|css))?$/.test(file)) return;
   const immutable = /^(?:wasm\/|gesture_recognizer|tasks-vision|assets\/)/.test(file);
   event.respondWith((async () => {
     const cache = await caches.open(STATIC).catch(() => null);

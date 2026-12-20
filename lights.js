@@ -2,10 +2,10 @@
 // The globe has its own coordinate system. Each sprig is a cluster of 3D points.
 const lights = (() => {
   const by = id => document.getElementById(id);
-  const pine=by('pine').getContext('2d'), snow=by('snow').getContext('2d'), fx=by('fx').getContext('2d');
+  const snow=by('snow').getContext('2d'), fx=by('fx').getContext('2d');
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tau=2*Math.PI, rand=Math.random, sin=Math.sin, cos=Math.cos;
-  let W,H,fall=[],sparks=[],scatter=0,angle=0,velocity=0,pointer=0,tilt=0,level=0,theme=0;
+  let W,H,fall=[],sparks=[],scatter=0,pointer=0,level=0,theme=0;
   let last=0,t=0,dirty=true,formation=null;
   const gradient=(ctx,x,y,r,stops)=>{
     const grad=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -38,7 +38,7 @@ const lights = (() => {
     for(const ctx of [snow,fx]){
       ctx.canvas.width=W*d;ctx.canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);
     }
-    fall=Array.from({length:Math.min(560,W*H/2360+100)},(_,i)=>({
+    fall=Array.from({length:Math.min(360,W*H/3620+58)},(_,i)=>({
       x:rand()*W,y:rand()*H,r:rand()**3*2+.37,phase:rand()*tau,star:i%13===0,gold:i%6===0
     }));
     dirty=true;
@@ -64,92 +64,7 @@ const lights = (() => {
     }
     snow.globalAlpha=1;
   }
-  const foliage=[],lamps=[],strands=[],flakes=[];
-  const golds=['#ed9f4f','#fff7c9','#f2c172','#ffda81','#ffe8bc','#d9f1ff','#c69153'];
-  function point(a,r,y,size,kind){return {x:r*cos(a),z:r*sin(a),y,size,kind,phase:rand()*tau};}
-  for(let layer=0;layer<7;layer++){
-    const radius=65+layer*34, y0=137+layer*69;
-    const count=12+layer*4;
-    for(let branch=0;branch<count;branch++){
-      const a=branch*tau/count+layer*1.41, len=radius*(.8+rand()*.23);
-      const h=84+layer*11+18*rand();
-      for(let j=0;j<45+layer*4;j++){
-        const s=rand()**.66, side=(rand()-.5)*.54*(1-s);
-        const y=y0+h*(s*.9+.28*sin(s*2.8))+side*58+(rand()-.5)*24;
-        const p=point(a+side,s*len,y,1.2+rand()**2*4.4,Math.floor(rand()*golds.length));
-        foliage.push(p);
-        if(j%22===0)lamps.push({...p,size:11+rand()*24,kind:rand()<.55?0:3});
-      }
-      if(branch%3===0)lamps.push(point(a,len*.85,y0+h*.9,43+rand()*35,branch%2?1:2));
-    }
-  }
-  for(let j=0;j<810;j++){
-    const s=j/810,a=s*tau*4.1;
-    strands.push(point(a,18+s*292+rand()*8,151+536*s+(rand()-.5)*9,2+rand()*3,j%6));
-  }
-  for(let i=0;i<255;i++)flakes.push({x:rand()*900,y:rand()*900,r:rand()**2*3+.9,ph:rand()*tau});
-  function paintTree(dt){
-    angle+=(.082+velocity)*dt;velocity*=Math.pow(.12,dt);
-    const a=angle+pointer*.44, co=cos(a), si=sin(a);
-    const ctx=pine;ctx.globalAlpha=1;ctx.clearRect(0,0,900,900);
-    gradient(ctx,450,460,440,[[0,'#e594413d'],[.59,'#538bd329'],[1,'#729ddd00']]);
-    const ground=ctx.createLinearGradient(0,700,0,870);
-    ground.addColorStop(0,'#d8efff');ground.addColorStop(.4,'#9bb4dc');ground.addColorStop(1,'#293965');
-    ctx.fillStyle=ground;ctx.beginPath();ctx.moveTo(0,667);ctx.bezierCurveTo(236,733,350,676,530,714);
-    ctx.bezierCurveTo(710,748,760,697,900,668);ctx.lineTo(900,900);ctx.lineTo(0,900);ctx.fill();
-    ctx.save();ctx.translate(450,717);ctx.scale(1,.19);
-    gradient(ctx,0,0,348,[[0,'#5d3826'],[.38,'#a47147aa'],[.68,'#fed9999c'],[1,'#ffe6c600']]);ctx.restore();
-    ctx.fillStyle='#c38440';ctx.fillRect(435,526,30,187);
-    glow(ctx,450,501,700,0,.25);
-    ctx.globalCompositeOperation='lighter';
-    for(const p of foliage){
-      const z=p.z*co+p.x*si,x=p.x*co-p.z*si;
-      const depth=.57+z*.00125;
-      ctx.globalAlpha=depth*(.82+.18*sin(t*2+p.phase));
-      ctx.fillStyle=golds[p.kind];
-      ctx.fillRect(450+x, p.y+z*(.13+tilt*.06),p.size,p.size);
-    }
-    for(const p of lamps){
-      const z=p.z*co+p.x*si,x=450+p.x*co-p.z*si,y=p.y+z*(.13+tilt*.06);
-      const lum=(.65+z*.001)*(.8+.2*sin(p.phase+3*t));
-      const hue=p.kind===2?hues[theme]:p.kind;
-      glow(ctx,x,y,p.size,hue,lum);
-      if(p.size>57&&z>0){star(ctx,x,y,p.size*.19,4,.21,hue===1?'#ff9078':'#fff9d7')}
-    }
-    let k=0;
-    for(const p of strands){
-      const z=p.z*co+p.x*si,x=450+p.x*co-p.z*si,y=p.y+z*(.15+tilt*.06);
-      if(z<-15){glow(ctx,x,y,8,0,.21);continue}
-      const hue=k%10?0:2;
-      glow(ctx,x,y,p.size*4,hue,.5);
-      if(k++%12===0)glow(ctx,x,y,51,hue,.76);
-      if(k%37===0){
-        ctx.globalCompositeOperation='source-over';
-        const bead=k%2?1:hues[theme];
-        glow(ctx,x,y+10,83,bead,.8);
-        ctx.fillStyle=colors[bead];ctx.beginPath();ctx.arc(x,y+10,6,0,tau);ctx.fill();
-        ctx.fillStyle='#fff6da';ctx.beginPath();ctx.arc(x-1.4,y+8,2.5,0,tau);ctx.fill();
-        ctx.globalCompositeOperation='lighter';
-      }
-    }
-    const pulse=1+.075*sin(3*t);
-    glow(ctx,450,130,279*pulse,0,.86);
-    star(ctx,450,130,68*pulse,8,.26,'#ffca61');star(ctx,450,130,58*pulse,4,.25);
-    ctx.globalCompositeOperation='source-over';
-    for(let i=0;i<7;i++){
-      const x=450+(i-3)*56,y=785-((i-3)**2)*2;
-      glow(ctx,x,y,i<level?68:25,i<level?0:2,.88);
-      if(i<level)star(ctx,x,y,11);else{ctx.fillStyle='#f2f6ff';ctx.fillRect(x-2,y-2,4,4)}
-    }
-    for(const f of flakes){
-      f.y=(f.y+900+(10*f.r+15-scatter*245)*dt)%900;
-      f.x=(f.x+900+(6*sin(t+f.ph)+scatter*(450-f.y)*1.65)*dt)%900;
-      const x=f.x+pointer*f.r*7;
-      ctx.fillStyle='#fffdedcc';ctx.beginPath();ctx.arc(x,f.y,f.r,0,tau);ctx.fill();
-      if(f.r>3)glow(ctx,x,f.y,f.r*11,2,.65);
-    }
-    ctx.globalAlpha=1;
-  }
+  function paintTree(dt){crystal.frame(dt,t,theme,level)}
   function burst(x=W/2,y=H*.42,n=75,hue=-1){
     if(calm)return;
     const h=hue<0?Math.floor(rand()*7):hue;
@@ -203,18 +118,18 @@ const lights = (() => {
   }
   function draw(now){
     requestAnimationFrame(draw);
-    const dt=calm?0:Math.min(.06,(now-last)/1000);
-    if((calm&&!dirty)||(!calm&&now-last<30))return;
+    const dt=calm?0:Math.min(.1,(now-last)/1000);
+    if((calm&&!dirty)||(!calm&&now-last<23))return;
     last=now;t+=dt;scatter=Math.max(0,scatter-dt*.78);
     blizzard(dt);
     if(!by('orb').hidden)paintTree(dt);
     fire(dt);dirty=false;
   }
   draw(100);
-  return {burst,calm,constellation,
-    turn(delta){angle+=delta;velocity=delta*6;dirty=true},
-    move(x,y){pointer=x;tilt=y;dirty=true},
-    shake(){scatter=1.55;velocity+=.85;dirty=true},
+  return {burst,calm,constellation,redraw(){dirty=true},
+    turn(delta){crystal.turn(delta);dirty=true},
+    move(x,y){pointer=x;crystal.move(x,y);dirty=true},
+    shake(){scatter=1.55;crystal.shake();dirty=true},
     update(n,day){level=n;theme=day;dirty=true},
     catchAt(x,y){
       const f=fall.find(p=>Math.hypot(x-p.x,y-p.y)<36);

@@ -1,6 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+ expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ shrink:'M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3',
+ heart:'M12 21 3.7 12.8C-2 6.5 6.3-.6 12 5.8c5.7-6.4 14 .7 8.3 7Z',
+ crescent:'M20.9 14A9.4 9.4 0 0 1 10 3.1 9.5 9.5 0 1 0 20.9 14Z',
+ galaxy:'M21 10C19 1 6 2 6 10c0 7 10 7 10 1 0-4-6-4-6 0a2 2 0 1 0 4 1M3 14c2 9 15 8 15 0M4 6v.1M20 18v.1',
  hand:'M7 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-6.5a1.6 1.6 0 0 1 3.2 0v7-4a1.6 1.6 0 0 1 3.2 0v7A7.6 7.6 0 0 1 12 22a7 7 0 0 1-5.4-2.6L2 13a1.7 1.7 0 0 1 2.5-2.3L7 13Z',
  music:'M9 17.5V5l11-2v13M9 9l11-2M9 17.5c0 4-6.5 5-6.5 1.4 0-3.3 6.5-4.2 6.5-1.4Zm11-2c0 4-6.5 5-6.5 1.4 0-3.3 6.5-4.2 6.5-1.4Z',
  playing:'M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4',
@@ -89,7 +94,94 @@ const gift=(()=>{
    const label=i===8?'A U R O R A':i===7?'S E C R E T':'NO. '+pad(i+1)+' / 07';
    return '<img src="'+esc(image(i))+'" alt="'+names[i]+'"><span class="inscription"><small>✦　'+label+'　✦</small><strong>'+names[i]+'</strong><em>'+(i>=7?'Only for YY':'Moonlit Wishes')+'</em></span><span class="foil"></span>';
  }
+ const shapes=['tree','swirl','heart','moon','yy'];
+ let immersive=false,homeHint='',pressTimer=0;
+ const ring=$('orbit'),stage=$('stage');
+ function focus(on){
+   immersive=on;
+   document.body.classList.toggle('immersive',on);
+   $('studio').hidden=!on;
+   const button=$('immerse');
+   button.setAttribute('aria-pressed',String(on));
+   button.setAttribute('aria-label',button.title=on?'退出沉浸模式':'沉浸模式');
+   button.innerHTML=icon(on?'shrink':'expand');
+   crystal.reset();
+ }
+ function deck(){
+   ring.innerHTML='';
+   boxes.slice(0,7).forEach((_,i)=>{
+     const a=(i/7-.25)*Math.PI*2,x=Math.cos(a)*35,y=Math.sin(a)*31-1.6;
+     const cell=document.createElement('button');
+     cell.dataset.night=i;
+     cell.style.cssText='left:'+(50+x)+'%;top:'+(50+y)+'%;--delay:'+(i*.06+.27)+'s;--tx:'+(-x/.144)+'%;--ty:'+(-y/.216)+'%';
+     cell.classList.toggle('waiting',locked(i));
+     cell.setAttribute('aria-label',date(i)+(opened.has(i)?' 查看闪卡':locked(i)?' 等待解锁':' 拆盲盒'));
+     const img=new Image();img.alt='';img.draggable=false;
+     img.src=opened.has(i)?image(i):'assets/pack.webp';
+     const label=document.createElement('span');label.textContent=date(i);
+     cell.append(img,label);
+     cell.onclick=()=>{
+       if(busy||dlg.open)return;
+       choose(i);take();
+     };
+     ring.append(cell);
+   });
+ }
+ function aim(x,y,pick=false){
+   if(ring.hidden)return;
+   let best=null,distance=Infinity;
+   for(const btn of ring.children){
+     const box=btn.getBoundingClientRect();
+     const d=Math.hypot(box.left+box.width/2-x*innerWidth,box.top+box.height/2-y*innerHeight);
+     if(d<distance){best=btn;distance=d}
+   }
+   for(const btn of ring.children)btn.classList.toggle('targeted',btn===best);
+   if(pick&&best)best.click();
+ }
+ function morph(type,quiet=false){
+   if(!shapes.includes(type)||scene!=='home'||dlg.open||busy)return;
+   crystal.setMode(type);lights.redraw();
+   ring.hidden=type!=='swirl';
+   if(!ring.hidden)deck();
+   else ring.replaceChildren();
+   const hints={
+     tree:'轻点变换 · 拖动旋转 · 双指或滚轮缩放',
+     swirl:'挑一张卡包，或轻点星海变换造型',
+     heart:'你听，星星也有心跳',
+     moon:'今晚的月亮，向你偏了一点',
+     yy:opened.size===7?boxes.map(b=>b.hidden).join(''):'这一片星光，写的是你的名字'
+   };
+   $('studioHint').textContent=hints[type];
+   $('hint').textContent=type==='swirl'?'点卡包拆盲盒 · 点星海变回圣诞树':homeHint;
+   for(const btn of $('patterns').children)btn.setAttribute('aria-pressed',String(btn.dataset.shape===type));
+   $('globe').setAttribute('aria-label',immersive?'轻点切换粒子，长按退出沉浸模式':type==='swirl'?'轻点变回圣诞树':'轻点散开圣诞树，长按进入沉浸模式');
+   if(!quiet){
+     chime([[523,659,784,880,988][shapes.indexOf(type)],1319]);
+     lights.shake();
+     if(type==='yy')celebrate();
+   }
+ }
+ function studio(){
+   if(busy||dlg.open)return;
+   if(scene!=='home')render('home');
+   focus(!immersive);
+   morph(immersive?crystal.mode:'tree');
+ }
+ $('immerse').onclick=studio;
+ for(const btn of $('patterns').children)btn.onclick=()=>morph(btn.dataset.shape);
+ function nextPattern(delta){
+   return shapes[(shapes.indexOf(crystal.mode)+shapes.length+delta)%shapes.length];
+ }
+ function tapGlobe(){
+   if(scene!=='home')return shake();
+   morph(immersive?nextPattern(1):crystal.mode==='tree'?'swirl':'tree');
+ }
+ $('globe').addEventListener('wheel',e=>{
+   if(!immersive||e.ctrlKey||dlg.open)return;
+   e.preventDefault();crystal.zoomBy(-Math.sign(e.deltaY)*.035);lights.redraw();
+ },{passive:false});
  function status(){
+   if(crystal.mode!=='tree'||immersive)return;
    if(!locked(day)||scene!=='home')return;
    const s=Math.ceil((time(day)-Date.now())/1000);
    $('hint').textContent='距离解锁　'+pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
@@ -101,6 +193,9 @@ const gift=(()=>{
  },1000);
  function render(next=scene){
    scene=next;progress=0;
+   if(immersive)focus(false);
+   crystal.reset();crystal.setMode('tree');
+   ring.hidden=true;ring.replaceChildren();
    const paper=next==='card',sealed=next==='pack',tree=next==='tree';
    $('stage').dataset.scene=scene;
    orb.hidden=sealed||paper;item.hidden=!orb.hidden;
@@ -114,13 +209,15 @@ const gift=(()=>{
    document.querySelector('.batch').textContent='NIGHT '+pad(day+1)+' · '+date(day);
    if(paper)card.innerHTML=trading(day);
    const old=opened.has(day),can=!locked(day);
-   let label=day===today()?'拆开今日盲盒':'拆开这份盲盒',mark='gift',hint='轻触水晶球摇雪 · 左右滑动切换夜晚';
+   let label=day===today()?'拆开今日盲盒':'拆开这份盲盒',mark='gift',hint='点树选卡 · 拖动旋转 · 长按沉浸';
    if(tree){label='写下心愿';mark='star';hint='从 1 到 7 点亮星星，找一封藏起来的信'}
    else if(sealed){mark='cut';label='撕开卡包';hint='按住卡包向两侧拖动，或直接轻点'}
    else if(paper){mark='mail';label='翻开这封信';hint='轻晃卡片看流光 · 轻点卡面读信'}
    else if(old){mark='cards';label='查看这张闪卡';hint='已收入闪卡册 · 可在信末重新拆包'}
    else if(!can){mark='lock';label=date(day)+' 零点解锁'}
+   homeHint=hint;
    $('hint').textContent=hint;
+   $('globe').setAttribute('aria-label',tree?'摇动水晶球':'轻点散开圣诞树，长按进入沉浸模式');
    $('action').innerHTML=icon(mark)+label;
    $('action').disabled=busy;
    lights.update(opened.size,day);renderRail();status();
@@ -131,7 +228,7 @@ const gift=(()=>{
    render('home');chime([523+day*56]);lights.turn(.24);
    if(!lights.calm)orb.animate([{transform:'translateY(-4px) rotate(-2deg)'},{transform:'none'}],{duration:430});
  }
- function move(step){if(scene!=='tree')choose(day+step)}
+ function move(step){if(immersive)return morph(nextPattern(step));if(scene!=='tree')choose(day+step)}
  $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
  rail.onclick=e=>{const cell=e.target.closest('[data-day]');if(cell)choose(Number(cell.dataset.day))};
  rail.onpointermove=e=>{
@@ -305,7 +402,7 @@ const gift=(()=>{
  }
  function releaseWish(){write('wish_n',read('wish_n',0)+1);lights.shake();lights.constellation('heart');celebrate();chime([659,784,988,1319]);toast('愿你的心愿，在某个平常的日子里实现')}
  function help(){
-   show('help',line('DEC 19 — 25　·　2026','给姚悦的七个夜晚')+'<div class="instructions"><b>拆盲盒</b><span>选一晚，拿出卡包，拖开封口。轻点按钮也能拆。</span><b>看流光</b><span>在闪卡上移动手指，轻点一下，就能读到写给你的信。</span><b>藏星星</b><span>天空有一串连起来的小星星，碰一下试试。许愿树还有七颗星等你点亮。</span><b>小魔法</b><span>拨动水晶球让雪飞起来，点夜空放烟花。右上角可以打开手势互动。</span></div><p class="muted">收藏和心愿只保存在当前浏览器中。</p>');
+   show('help',line('DEC 19 — 25　·　2026','给姚悦的七个夜晚')+'<div class="instructions"><b>拆盲盒</b><span>选一晚，拿出卡包，拖开封口。轻点按钮也能拆。</span><b>看流光</b><span>在闪卡上移动手指，轻点一下，就能读到写给你的信。</span><b>藏星星</b><span>天空有一串连起来的小星星，碰一下试试。许愿树还有七颗星等你点亮。</span><b>小魔法</b><span>点树散开七个卡包，拖动可旋转。点夜空放烟花。</span><b>沉浸模式</b><span>长按水晶球，或点右上角四角图标。试试心跳、月亮和最后一颗星。再长按一次就能回来。</span></div><p class="muted">收藏和心愿只保存在当前浏览器中。</p>');
    if(window.fair){
      const link=document.createElement('button');
      link.className='gold';link.textContent='去游乐园集章';link.onclick=window.fair.hub;body.append(link);
@@ -319,19 +416,49 @@ const gift=(()=>{
    el.style.setProperty('--mx',x*100+'%');el.style.setProperty('--my',y*100+'%');
    if(!lights.calm){el.style.setProperty('--rx',(0.5-y)*24+'deg');el.style.setProperty('--ry',(x-.5)*28+'deg')}
  }
- let drag=null;
+ let drag=null,blockTap=false;
+ const contacts=new Map();
+ let gap=0;
+ function distance(){
+   const [a,b]=contacts.values();
+   return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+ }
  document.addEventListener('pointerdown',e=>{
    if(e.button!==0||busy||dlg.open)return;
    // Hit the full stationary slot even while the foil is rotating edge-on.
    const type=e.target.closest('#globe')?'globe':e.target.closest('#item')?scene:e.target.closest('button,#timeline,#camera')?'ui':'sky';
    if(type==='ui')return;
+   if(type==='globe'&&immersive&&e.pointerType==='touch'){
+     contacts.set(e.pointerId,e);
+     if(contacts.size>1){
+       clearTimeout(pressTimer);drag=null;blockTap=true;gap=distance();
+       $('globe').setPointerCapture(e.pointerId);return;
+     }
+   }
+   blockTap=false;
    drag={type,x:e.clientX,y:e.clientY,last:e.clientX,id:e.pointerId,dist:0};
+   clearTimeout(pressTimer);
+   if(type==='globe'&&scene==='home'){
+     pressTimer=setTimeout(()=>{
+       if(drag?.id===e.pointerId&&drag.dist<10){drag.long=true;studio()}
+     },570);
+   }
    if(type!=='sky')(type==='globe'?$('globe'):item).setPointerCapture(e.pointerId);
  });
  document.addEventListener('pointermove',e=>{
    if(dlg.open)return;
+   if(contacts.has(e.pointerId)){
+     contacts.set(e.pointerId,e);
+     if(contacts.size>1){
+       const amount=distance();crystal.zoomBy((amount-gap)/$('globe').offsetWidth);
+       lights.redraw();gap=amount;return;
+     }
+   }
    lights.move(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5);
    if(!item.hidden)foil(e);
+   if(e.target.closest('#globe')){
+     const b=$('globe').getBoundingClientRect();crystal.touch((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);
+   }
    if(!drag||e.pointerId!==drag.id||busy)return;
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
    drag.dist=Math.max(drag.dist,Math.hypot(dx,dy));
@@ -341,19 +468,22 @@ const gift=(()=>{
    drag.last=e.clientX;
  });
  document.addEventListener('pointerup',e=>{
+   contacts.delete(e.pointerId);
    if(!drag||drag.id!==e.pointerId)return;
-   const {x,y,type,dist}=drag;drag=null;
+   clearTimeout(pressTimer);
+   const {x,y,type,dist,long}=drag;drag=null;
+   if(type==='globe')blockTap=long||dist>=10;
+   if(long)return;
    if(dlg.open||busy)return;
    if(type==='pack'){if(dist<9||progress>.72)openPack();else tear(0)}
    if(type==='card'&&dist<9)flip();
-   if(type==='globe'&&dist<10)shake();
    if(type==='sky'){
      const dx=e.clientX-x;
      if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(e.clientY-y)*1.3)move(dx<0?1:-1);
      else if(dist<10){lights.burst(x,y);chime([988])}
    }
  });
- document.addEventListener('pointercancel',()=>{drag=null;tear(0)});
+ document.addEventListener('pointercancel',()=>{contacts.clear();clearTimeout(pressTimer);drag=null;tear(0)});
  // Use tilt only if already available. Never prompt for sensors on page load.
  let initialTilt=null,previousTilt=0,lastMotion=0;
  addEventListener('deviceorientation',e=>{
@@ -369,7 +499,9 @@ const gift=(()=>{
      foil({clientX:b.left+b.width*(.5+x),clientY:b.top+b.height*(.5+y)});
    }
  });
- [card,pack,$('globe')].forEach(el=>el.onclick=e=>{if(!e.detail&&!busy){if(el===$('globe'))shake();else take()}});
+ // Wait for the native click before adding cards under a touch contact.
+ $('globe').onclick=e=>{if(!busy&&!dlg.open&&(!e.detail||!blockTap))tapGlobe()};
+ [card,pack].forEach(el=>el.onclick=e=>{if(!e.detail&&!busy)take()});
  document.addEventListener('keydown',e=>{
    if(dlg.open||busy||e.repeat)return;
    if(e.key==='ArrowRight')move(1);
@@ -378,7 +510,7 @@ const gift=(()=>{
    if(e.target===document.body&&['Enter',' '].includes(e.key)){e.preventDefault();take()}
  });
  render();
- return {show,close,move,flip,take,tear,shake,releaseWish,foil,trading,saveCard,
+ return {show,close,move,flip,morph,aim,studio,get immersive(){return immersive},take,tear,shake,releaseWish,foil,trading,saveCard,
    get busy(){return busy},
    get scene(){return scene},get progress(){return progress},
    get paused(){return busy||(dlg.open&&modal!=='letter')},get dialog(){return dlg.open}};
